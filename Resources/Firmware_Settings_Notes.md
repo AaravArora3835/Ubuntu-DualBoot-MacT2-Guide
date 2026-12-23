@@ -1,120 +1,54 @@
-# Firmware Settings Notes
+# Firmware settings I changed
 
-**Author:** Aarav Arora  
-**System:** MacBook Pro 13" (2019, Apple T2 Security Chip)  
+| Setting | Before | After | Why |
+|---|---|---|---|
+| Secure Boot | Full Security | No Security | Ubuntu's bootloader isn't signed by Apple |
+| External boot | Not allowed | Allowed | To boot the USB installer |
+| SIP | On | Off | To let rEFInd write to the EFI partition |
+| Boot order | macOS only | rEFInd first | To get a menu at startup |
 
----
+Secure Boot and SIP were both still off on November 2, 2025.
 
-## 1. Overview
+## Secure Boot and external boot
 
-This document records all firmware-level configurations made to the **MacBook Pro (2019, T2 Chip)** to enable a fully functional, secure Ubuntu 24.04 LTS dual-boot alongside macOS Ventura.  
+1. Hold Command + R at startup to open macOS Recovery.
+2. Open Startup Security Utility.
+3. Choose No Security, and allow booting from external or removable media.
 
-The objective was to achieve cross-platform compatibility while maintaining reversibility, ensuring Apple firmware protections could later be restored without data loss or reinstallation.
+[Photo of the settings](../Screenshots/2025-10-30_SecureBoot_Settings.jpg)
 
----
+## SIP
 
-## 2. Firmware Configuration Summary
+In Recovery, open Terminal from the Utilities menu:
 
-| Setting | Original State | Modified State | Purpose |
-|----------|----------------|----------------|----------|
-| Secure Boot | Full Security | No Security | Allow unsigned bootloaders like Ubuntu GRUB |
-| External Boot | Disallowed | Allowed | Permit USB boot via T2 firmware |
-| SIP (System Integrity Protection) | Enabled | Disabled (temporary) | Enable EFI writing for rEFInd |
-| rEFInd Boot Manager | Not Installed | Installed and verified | Enables OS selection at startup |
-| Boot Order | Default (macOS only) | Reordered with `efibootmgr` | Restored rEFInd as primary EFI loader |
+```bash
+csrutil disable
+reboot
+```
 
----
+To check it from macOS:
 
-## 3. Step-by-Step Changes
+```bash
+csrutil status
+```
 
-### a. Disable Secure Boot and Enable External Boot
-1. Boot into **macOS Recovery Mode** (hold ⌘ + R during startup).  
-2. Open **Startup Security Utility**.  
-3. Change settings:  
-   - **Secure Boot:** No Security  
-   - **External Boot:** Allow booting from external or removable media  
-4. Close utility and restart macOS.
+[Photo of SIP turned off](../Screenshots/2025-10-31_SIP_Status_Disabled.jpg)
 
-### b. Disable System Integrity Protection (SIP)
-1. Boot again into macOS Recovery.  
-2. Open **Utilities → Terminal**.  
-3. Run:
-   csrutil disable
-   reboot
+## rEFInd
 
+From the rEFInd folder in macOS:
 
-4. After reboot, verify in Terminal:
+```bash
+./refind-install
+```
 
-   ```bash
-   csrutil status
-   ```
+[Screenshot of the install](../Screenshots/2025-10-31_rEFInd_Install_Success.jpg)
 
-   Output: `System Integrity Protection status: disabled.`
+Ubuntu's installer put GRUB first in the boot order, so I had to [move rEFInd back to the top](../Troubleshooting/rEFInd_BootOrder_Reset.md).
 
-### c. Install and Configure rEFInd Boot Manager
+## Putting things back
 
-1. Download `refind-bin-0.14.0.2.zip` from SourceForge.
-2. Run installation script:
-
-   ```bash
-   ./refind-install
-   ```
-3. Confirm EFI folder creation at `/EFI/refind`.
-4. Reboot and confirm graphical rEFInd boot menu appears.
-
----
-
-## 4. Post-Installation Adjustments
-
-After Ubuntu installation (Nov 2, 2025):
-
-* Ubuntu replaced the EFI boot priority with GRUB.
-* Restored rEFInd as primary bootloader using:
-
-  ```bash
-  sudo efibootmgr
-  sudo efibootmgr -o <rEFIndID>,<UbuntuID>,<MacOSID>
-  ```
-* Verified both operating systems boot successfully from rEFInd.
-
----
-
-## 5. Verification Evidence
-
-| Screenshot                                           | Description                       |
-| ---------------------------------------------------- | --------------------------------- |
-| `/Screenshots/2025-10-30_SecureBoot_Settings.jpg`    | Secure Boot set to “No Security.” |
-| `/Screenshots/2025-10-31_SIP_Status_Disabled.jpg`    | SIP disabled successfully.        |
-| `/Screenshots/2025-10-31_rEFInd_Install_Success.jpg` | EFI entry added for rEFInd.       |
-| `/Screenshots/2025-11-02_rEFInd_Both_OS.jpg`         | Dual-boot menu confirmed.         |
-| `/Screenshots/2025-11-02_Ubuntu_First_Boot.jpg`      | Ubuntu 24.04 boot verification.   |
-
----
-
-## 6. Current Status
-
-| Setting       | Current State        | Verified |
-| ------------- | -------------------- | -------- |
-| Secure Boot   | Disabled             | ✅        |
-| SIP           | Disabled (temporary) | ✅        |
-| External Boot | Enabled              | ✅        |
-| rEFInd        | Default bootloader   | ✅        |
-| macOS         | Operational          | ✅        |
-| Ubuntu        | Operational          | ✅        |
-
----
-
-## 7. Security Recommendations
-
-* Re-enable SIP once Ubuntu drivers (apple-bce, Wi-Fi firmware) are confirmed stable:
-
-  ```bash
-  csrutil enable
-  ```
-* Optionally re-enable **Medium Security** in Startup Security Utility.
-* Maintain a **Time Machine** backup before future firmware changes.
-* Periodically update **rEFInd** to ensure EFI compatibility with kernel updates.
-
----
-
-**Status:** Firmware reconfiguration and bootloader integration verified on November 2, 2025.
+- Run `csrutil enable` in Recovery once you're done with the EFI partition.
+- Keep Secure Boot on No Security while Ubuntu is installed. Medium Security only runs systems Apple has signed.
+- If you remove Ubuntu, set Secure Boot back to Full Security.
+- Back up with Time Machine before changing any of this again.
