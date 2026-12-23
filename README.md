@@ -1,91 +1,45 @@
-# Ubuntu Dual-Boot on MacBook Pro (T2 Chip) — Complete Technical Case Study
+# Ubuntu 24.04 on a MacBook Pro with a T2 chip
 
-**Author:** Aarav Arora  
-**Date:** November 2, 2025  
-**Device:** MacBook Pro 13" (2019, Apple T2 Security Chip)  
-**Status:** ✅ Fully Functional Dual-Boot Environment  
+I put Ubuntu 24.04.3 LTS next to macOS on a 2019 13" MacBook Pro. The Mac still boots macOS, and I pick between the two at startup with rEFInd. I did it between October 30 and November 2, 2025, because I wanted Linux running directly on a laptop for security labs instead of in a VM.
 
----
+The T2 chip is what makes this annoying. Out of the box it won't boot Linux, won't boot from a USB drive, and macOS won't let you write a boot manager to the EFI partition. This repo has the steps I followed, what broke, and how I got past it.
 
-## Overview
+![rEFInd menu with macOS and Linux entries](Screenshots/2025-11-02_rEFInd_Boot_Manager.jpeg)
 
-This repository documents the **successful installation, configuration, and verification of Ubuntu 24.04 LTS** alongside macOS Ventura on a T2-equipped MacBook Pro.  
-The project was completed as part of my cybersecurity learning roadmap to build a **native Linux environment** for hands-on security labs, penetration testing, and system administration practice.
+## What broke
 
-The setup process required bypassing and later restoring Apple’s firmware-level protections — **Secure Boot** and **System Integrity Protection (SIP)** — while maintaining full data integrity and reversibility.
+| Problem | Why | Notes |
+|---|---|---|
+| Mac refused to boot the USB installer | T2 only allows Apple-signed systems by default | [Secure Boot](Troubleshooting/SecureBoot_Configuration_Error.md) |
+| rEFInd wouldn't install | SIP blocks writes to the EFI partition | [SIP](Troubleshooting/SIP_Issue_and_Resolution.md) |
+| USB installer didn't show up at startup | Drive needed to be flashed and plugged in again | [USB](Troubleshooting/USB_Not_Detected.md) |
+| Mac skipped rEFInd and went straight to Ubuntu | Ubuntu's installer put GRUB first in the boot order | [Boot order](Troubleshooting/rEFInd_BootOrder_Reset.md) |
+| Built-in keyboard and trackpad were dead in Ubuntu | They need the `apple-bce` driver, which stock Ubuntu doesn't have | [Keyboard and trackpad](Troubleshooting/T2_Keyboard_Trackpad_Fix.md) |
 
----
+## The setup
 
-## Context in Learning Path
-This environment enables Phase 2-3 hands-on labs:
-- Google Cybersecurity Certificate (network analysis modules)
-- TryHackMe Jr Penetration Tester path
-- Native Linux tools: nmap, Wireshark, Metasploit
+| | |
+|---|---|
+| Laptop | 13" MacBook Pro, 2019, four Thunderbolt ports (MacBookPro15,2) |
+| Processor | 2.4 GHz quad-core Intel Core i5 |
+| Memory | 16 GB |
+| Storage | 256 GB SSD: 132 GB for macOS, 119 GB for Ubuntu |
+| macOS | 12.6.1 (Monterey) |
+| Ubuntu | 24.04.3 LTS, kernel 6.14.0-27-generic |
+| Boot manager | rEFInd 0.14.2 |
 
----
+## Where it stands
 
-## Skills Demonstrated
-- **Firmware Security**: Secure Boot, SIP, T2 chip constraints
-- **Boot Management**: rEFInd, GRUB, EFI partition manipulation
-- **Linux Administration**: Driver compilation, kernel modules, package management
-- **Risk Assessment**: Security trade-offs documented per NIST principles
-- **Technical Documentation**: Audit-ready logs with evidence chain
+- macOS and Ubuntu both show up in rEFInd.
+- SIP and Secure Boot were still off as of November 2, 2025. Secure Boot has to stay off for Ubuntu to boot. SIP can go back on, and the steps are in the [guide](Guide.md#5-turn-sip-back-on).
+- I was online through a USB Ethernet connection. Wi-Fi on this Mac needs firmware copied over from macOS, and I don't have a screenshot of it working. The [t2linux Wi-Fi guide](https://wiki.t2linux.org/guides/wifi-bluetooth/) covers it.
 
----
+## What's in here
 
-## Key Objectives
+- [Guide.md](Guide.md): the steps, start to finish
+- [Troubleshooting](Troubleshooting/): one page for each thing that broke
+- [Resources](Resources/): hardware specs, firmware settings, downloads, and checksums
+- [Screenshots](Screenshots/): 24 screenshots and photos from the install
+- [Reflection.md](Reflection.md): what I learned and what I'd change
 
-1. Create a reproducible Ubuntu installation on Apple T2 hardware.  
-2. Maintain macOS functionality and data safety throughout.  
-3. Implement rEFInd as a secure dual-boot manager.  
-4. Document all firmware, driver, and security configurations for auditability.  
-5. Demonstrate professional-grade documentation discipline aligned with cybersecurity industry standards.
-
----
-
-## Technical Summary
-
-| Category | Details |
-|-----------|----------|
-| **macOS Version** | Ventura 13.x |
-| **Ubuntu Version** | 24.04 LTS (Noble Numbat) |
-| **Boot Manager** | rEFInd 0.14.0.2 |
-| **Processor** | Intel Core i5 2.4 GHz (8th Gen) |
-| **Memory** | 16 GB LPDDR3 |
-| **Storage** | 512 GB SSD (APFS + ext4 + EFI) |
-| **Drivers Installed** | `apple-bce-dkms`, `firmware-b43-installer`, `efibootmgr` |
-| **Result** | Dual-boot confirmed, Wi-Fi + keyboard + trackpad operational |
-
----
-
-## Repository Structure
-
-| Directory | Description |
-|------------|--------------|
-| `/Resources` | Verification logs, firmware notes, checksums, toolkit references |
-| `/Screenshots` | Evidence of each installation and verification step |
-| `/Troubleshooting` | Detailed issue–resolution documentation (SIP, Secure Boot, EFI, USB, T2 drivers) |
-| `/Reflection.md` | Final technical and personal analysis |
-| `/Guide.md` | Step-by-step reproducible installation guide |
-
----
-
-## Highlights & Achievements
-
-- **100 % integrity-verified** Ubuntu installation using SHA-256 checksums.  
-- Successfully configured rEFInd to coexist with Apple’s T2 firmware.  
-- Documented a **12-step reproducible install guide** with timestamped screenshots.  
-- Diagnosed and resolved driver issues for Broadcom Wi-Fi and Apple Bridge Controller (apple-bce).  
-- Created a **fully auditable technical report** following DevSecOps documentation standards.
-
----
-
-## Educational Value
-
-This repository models how cybersecurity students can document **system-level configuration projects** to showcase practical, verifiable skills in:
-
-- OS hardening & bootloader management  
-- Firmware security and risk assessment  
-- Linux kernel module integration  
-- Dual-boot and partition management  
-- Documentation & traceability in secure engineering
+If you try this, back up macOS first. You're repartitioning the drive it lives on.

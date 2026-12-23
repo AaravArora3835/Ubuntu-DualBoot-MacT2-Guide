@@ -1,134 +1,88 @@
-# Complete Guide — Ubuntu 24.04 LTS Dual-Boot on MacBook Pro (2019 T2 Chip)
+# Install guide
 
-**Author:** Aarav Arora  
-**Updated:** November 2, 2025  
-**Time Required:** ~8 Hours (1 day)  
+How I installed Ubuntu 24.04.3 next to macOS on a 2019 13" MacBook Pro with a T2 chip.
 
----
+## 1. Get ready
 
-## 1. Preparation
+You need:
 
-### Required Tools
-- Ubuntu 24.04 LTS ISO  
-- Balena Etcher 2.1.4  
-- rEFInd Boot Manager 0.14.0.2  
-- 16 GB USB drive  
-- macOS Ventura or Monterey host  
-- External keyboard/mouse (optional)  
-- Stable Wi-Fi or Ethernet connection  
+- The Ubuntu 24.04.3 desktop ISO
+- balenaEtcher (I used 2.1.4)
+- rEFInd (I used 0.14.2)
+- A 16 GB USB drive
+- A USB keyboard and mouse, since the built-in ones won't work in Ubuntu at first
+- Wired internet, such as a USB Ethernet adapter, since Wi-Fi won't work at first either
 
-### Pre-Install Steps
-1. Download Ubuntu ISO from [ubuntu.com](https://ubuntu.com/download/desktop).  
-2. Verify checksum:  
+Then:
+
+1. Back up macOS with Time Machine.
+2. Download the ISO from [ubuntu.com](https://ubuntu.com/download/desktop) and check it:
+
    ```bash
    shasum -a 256 ubuntu-24.04.3-desktop-amd64.iso
+   ```
 
-Compare with official SHA-256 on Ubuntu site.
-3. Flash to USB with Etcher.
-4. Backup macOS via Time Machine.
+   Compare the result to the SHA-256 on Ubuntu's site.
+3. Flash the ISO to the USB drive with Etcher.
+4. In Disk Utility, split the SSD and leave a partition for Ubuntu. Mine was 119 GB.
 
----
+## 2. Change the firmware settings
 
-## 2. Firmware Configuration
-
-1. Reboot into macOS Recovery (⌘ + R).
-2. Open **Startup Security Utility**.
-3. Set **Secure Boot:** No Security.
-4. Set **External Boot:** Allow booting from external media.
-5. Disable SIP:
+1. Restart and hold Command + R to get into macOS Recovery.
+2. Open Startup Security Utility.
+3. Set Secure Boot to **No Security**, and allow booting from external media.
+4. Open Terminal from the Utilities menu and turn off SIP:
 
    ```bash
    csrutil disable
    reboot
    ```
-6. Install rEFInd:
+
+5. Back in macOS, install rEFInd from the folder you downloaded:
 
    ```bash
    ./refind-install
    ```
-7. Verify EFI menu on next boot.
 
----
+## 3. Install Ubuntu
 
-## 3. Installation Phase
+1. Restart, hold Option, and pick **EFI Boot**.
+2. Choose **Install Ubuntu**.
+3. Check the box for third-party drivers.
+4. Choose **Manual installation**. The other option I got was to erase the whole disk.
+5. Set the partitions. Mine were:
+   - `nvme0n1p1` as `/boot/efi`, not formatted
+   - `nvme0n1p3` formatted as ext4, mounted at `/`
 
-1. Boot Mac → hold **Option (⌥)** → select **EFI Boot**.
-2. Choose “Try Ubuntu” to load live environment.
-3. Test keyboard/mouse and display.
-4. Start **Install Ubuntu 24.04 LTS**.
-5. Select “Install alongside macOS.”
-6. Allocate ~70 GB to Ubuntu (ext4).
-7. Check “Download updates while installing” + “Install third-party software.”
-8. Create user account and strong password.
-9. Wait ~20 minutes.
-10. Remove USB → Restart.
+   Check these twice. Formatting the wrong one deletes macOS.
+6. Make your user account and let it install.
+7. Take out the USB drive and restart.
 
----
+## 4. Fix what's broken after the install
 
-## 4. Post-Install Verification
-
-1. Confirm rEFInd shows both macOS and Ubuntu.
-2. Boot into Ubuntu → open Terminal.
-3. Run system updates:
+1. Update everything:
 
    ```bash
    sudo apt update && sudo apt upgrade -y
    ```
-4. Fix Broadcom Wi-Fi (if needed):
 
-   ```bash
-   sudo apt install firmware-b43-installer -y
-   ```
-5. Install Apple BCE drivers for keyboard/trackpad:
+2. If the Mac skips rEFInd and goes straight to Ubuntu, [fix the boot order](Troubleshooting/rEFInd_BootOrder_Reset.md).
+3. Get the built-in keyboard and trackpad working with the [`apple-bce` driver](Troubleshooting/T2_Keyboard_Trackpad_Fix.md).
+4. For Wi-Fi, follow the [t2linux Wi-Fi guide](https://wiki.t2linux.org/guides/wifi-bluetooth/).
 
-   ```bash
-   sudo apt install dkms git build-essential -y
-   git clone https://github.com/t2linux/apple-bce-dkms.git
-   cd apple-bce-dkms && sudo ./install.sh
-   sudo reboot
-   ```
-6. Verify input devices and Wi-Fi functionality.
+## 5. Turn SIP back on
 
----
+SIP only needs to be off while you're installing rEFInd. When you're done changing the EFI partition, go back into Recovery, open Terminal, and run:
 
-## 5. Boot Order and Maintenance
+```bash
+csrutil enable
+```
 
-1. If Ubuntu overwrites boot order:
+Leave Secure Boot on No Security for as long as you want to boot Ubuntu. Medium Security only runs systems Apple has signed.
 
-   ```bash
-   sudo efibootmgr -o 0001,0000,0002
-   ```
-2. Verify EFI entries and rEFInd priority.
-3. Re-enable SIP after stability testing:
+## Check that it worked
 
-   ```bash
-   csrutil enable
-   ```
-4. Optional: Set Secure Boot to Medium Security.
-5. Keep `apple-bce` and `rEFInd` updated for kernel changes.
-
----
-
-## 6. Verification Checklist
-
-✅ Ubuntu and macOS boot normally
-✅ rEFInd appears by default
-✅ Wi-Fi and trackpad working
-✅ No EFI or GRUB errors
-✅ All resources documented and timestamped
-
----
-
-## 7. Educational Value
-
-This guide serves as a teaching-quality reference for cybersecurity students learning:
-
-* Firmware security principles (Secure Boot, SIP)
-* Dual-boot and EFI architecture
-* Linux driver troubleshooting and package management
-* Evidence-based documentation in system administration
-
----
-
-**Outcome:**
-A fully auditable Ubuntu–macOS dual-boot lab environment, optimized for hands-on cybersecurity training and real-world system management skills.
+- rEFInd shows up when you turn the Mac on
+- macOS boots
+- Ubuntu boots
+- Keyboard, trackpad, and internet work in Ubuntu
