@@ -1,68 +1,39 @@
-# SIP Issue and Resolution
+# rEFInd wouldn't install
 
-**Issue Date:** October 31, 2025  
-**Resolved:** October 31, 2025  
-**System:** MacBook Pro (2019, T2 Security Chip)  
+October 31, 2025
 
----
+Running `./refind-install` failed with:
 
-## Problem
-
-The **System Integrity Protection (SIP)** feature in macOS blocked the **rEFInd boot manager** from writing to the EFI partition.  
-Attempting to run `./refind-install` resulted in:  
+```
+Error: Cannot write to EFI directory. Operation not permitted.
 ```
 
-Error: Cannot write to EFI directory. Operation not permitted.
+## Why
 
-````
+System Integrity Protection (SIP) stops anything in macOS from changing protected locations, even with `sudo`. rEFInd has to write to the EFI partition, so SIP blocked it.
 
----
+## Fix
 
-## Cause
+1. Hold Command + R at startup to open Recovery.
+2. Open Terminal from the Utilities menu and run:
 
-SIP restricts write access to system-protected directories, including `/System` and `/EFI`.  
-Without disabling SIP, the rEFInd installer cannot place EFI files in the required partition.
-
----
-
-## Resolution Steps
-
-1. Reboot into **macOS Recovery** (hold ⌘ + R).  
-2. Open **Utilities → Terminal.**  
-3. Run:
    ```bash
    csrutil disable
    reboot
+   ```
 
-4. Verify:
+3. Back in macOS, check that it's off:
 
    ```bash
    csrutil status
    ```
 
-   → “System Integrity Protection status: disabled.”
-
-5. Re-run the rEFInd installer:
+4. Run the installer again:
 
    ```bash
    ./refind-install
    ```
 
-   Confirm success message and reboot.
+It finished with "Installation has completed successfully." [Screenshot](../Screenshots/2025-10-31_rEFInd_Install_Success.jpg)
 
----
-
-## Post-Installation Note
-
-SIP remains temporarily disabled to support EFI reconfiguration.
-It will be re-enabled once keyboard/trackpad drivers are stable and no further EFI edits are needed.
-To re-enable:
-
-```bash
-csrutil enable
-```
-
----
-
-**Verification Screenshot:**
-`/Screenshots/2025-10-31_SIP_Status_Disabled.jpg`
+Turn SIP back on from Recovery with `csrutil enable` when you're done.

@@ -1,48 +1,28 @@
-# rEFInd Boot Order Reset After Ubuntu Installation
+# The Mac skipped rEFInd after installing Ubuntu
 
-**Issue Date:** November 2, 2025  
-**Resolved:** November 2, 2025  
+November 2, 2025
 
----
+After the install, the Mac went straight to Ubuntu's GRUB menu and never showed rEFInd.
 
-## Problem
+## Why
 
-After completing the Ubuntu installation, the system booted directly into Ubuntu GRUB, bypassing rEFInd.
+Ubuntu's installer puts GRUB first in the EFI boot order.
 
----
+## Fix
 
-## Cause
+1. In Ubuntu, list the boot entries:
 
-Ubuntu’s installer automatically places GRUB at the top of the EFI boot order, overriding the rEFInd entry created earlier.
-
----
-
-## Resolution Steps
-
-1. Boot into Ubuntu.  
-2. Check current EFI order:
    ```bash
    sudo efibootmgr
+   ```
 
-3. Identify entry numbers:
-
-   * rEFInd → e.g. `Boot0001`
-   * Ubuntu → e.g. `Boot0000`
-   * macOS → e.g. `Boot0002`
-4. Re-order entries:
+2. Find the numbers for rEFInd, Ubuntu, and macOS. They'll look like `Boot0001`, and yours will probably be different from mine.
+3. Put rEFInd first. With rEFInd as 0001, Ubuntu as 0000, and macOS as 0002:
 
    ```bash
    sudo efibootmgr -o 0001,0000,0002
    ```
-5. Reboot — rEFInd menu should now appear by default.
 
----
+4. Restart. The rEFInd menu should come up.
 
-## Verification Screenshot
-
-`/Screenshots/2025-11-02_rEFInd_Both_OS.jpg`
-
----
-
-**Status:** Boot manager priority restored.
-**Next Step:** Confirm persistent boot order after system update.
+Here's [what the menu looks like](../Screenshots/2025-11-02_rEFInd_Boot_Manager.jpeg).
